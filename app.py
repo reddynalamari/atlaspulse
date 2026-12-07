@@ -20,8 +20,9 @@ from flask import Flask, Response, jsonify, render_template, request
 from parser import parse_uploaded_files
 
 BASE_DIR = Path(__file__).resolve().parent
-GEOCODE_CACHE_FILE = BASE_DIR / "geocode_cache.json"
-PLACE_LABELS_FILE = BASE_DIR / "place_labels.json"
+DATA_DIR = Path("/tmp") if os.environ.get("VERCEL") else BASE_DIR
+GEOCODE_CACHE_FILE = DATA_DIR / "geocode_cache.json"
+PLACE_LABELS_FILE = DATA_DIR / "place_labels.json"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 512 * 1024 * 1024  # 512 MB max upload
@@ -152,7 +153,7 @@ def _list_local_data_files() -> List[Dict[str, Any]]:
         if (
             p.is_file()
             and p.suffix.lower() in (".json", ".geojson", ".gpx", ".zip")
-            and p.name not in ("geocode_cache.json", "place_labels.json")
+            and p.name not in ("geocode_cache.json", "place_labels.json", "vercel.json")
         ):
             results.append({
                 "name": p.name,
@@ -183,7 +184,7 @@ def api_upload():
         if body.get("load_local"):
             fname = Path(str(body.get("filename", "Timeline.json"))).name
             target = BASE_DIR / fname
-            if not target.exists() or not target.is_file() or target.name in ("geocode_cache.json", "place_labels.json"):
+            if not target.exists() or not target.is_file() or target.name in ("geocode_cache.json", "place_labels.json", "vercel.json"):
                 return jsonify({"error": f"Local file '{fname}' not found in workspace."}), 404
             files_to_parse.append((fname, target.read_bytes()))
             source_label = fname

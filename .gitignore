@@ -4,6 +4,7 @@ Records.json
 geocode_cache.json
 place_labels.json
 *.json
+!vercel.json
 *.geojson
 *.gpx
 *.kml
