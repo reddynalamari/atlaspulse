@@ -18,9 +18,9 @@ Nothing sent to third-party analytics servers: runs locally in Python Flask with
 
 ## What it is
 
-AtlasPulse turns raw Google Maps location exports into a clean, Apple-inspired **interactive map and personal movement dashboard**. Upload any supported file from your browser (or load a local export directly from the project folder) and inspect every trip, stay, commute, and milestone on real street, satellite, and terrain maps.
+AtlasPulse turns raw Google Maps location exports into a clean, Apple-inspired **interactive map and personal movement dashboard**. Upload any supported file from your browser—all file parsing, route reconstruction, place clustering, and analytics run **100% client-side in your browser** (so even 36 MB–200+ MB files work seamlessly on free **Vercel** serverless hosting with zero upload size limits), while the local Flask backend also supports 1-click workspace loading and on-demand OpenStreetMap address lookups.
 
-It is built with **Python Flask**, **Leaflet**, and **Chart.js**, with all frontend libraries bundled locally (`static/vendor/`) for fast, reliable rendering on both desktop and mobile browsers.
+It is built with **Python Flask**, **Leaflet**, **JSZip**, and **Chart.js**, with all frontend libraries bundled locally (`static/vendor/`) for fast, reliable rendering on both desktop and mobile browsers.
 
 ## Features
 
@@ -80,9 +80,9 @@ python app.py
 
 ## Privacy and security
 
-**Local-first processing**
-- All parsing, spatial clustering, distance calculations, and analytics run locally in Python on your machine (`127.0.0.1:5000`).
-- Uploaded files are processed in memory and are not saved to external servers.
+**Local & in-browser processing**
+- When you drop or pick files in the browser (`client_engine.js`), parsing, spatial clustering, distance calculations, filtering, and GeoJSON/CSV exports execute **entirely inside your browser's memory**—0 bytes of your location file are uploaded to Vercel or any external server.
+- Custom place labels and resolved addresses cache in browser `localStorage` (and locally to `place_labels.json` / `geocode_cache.json` when running `python app.py`).
 
 **Data kept out of Git**
 - `.gitignore` excludes `Timeline.json`, `Records.json`, `geocode_cache.json`, `place_labels.json`, and all `.json`, `.geojson`, `.gpx`, `.kml`, `.zip`, `.csv`, and `uploads/` files so personal location history is never committed or pushed.

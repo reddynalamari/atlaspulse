@@ -89,6 +89,7 @@
 
   const state = {
     datasetId: null,
+    clientDataset: null,
     overview: null,
     activeDates: [],
     activeDateSet: new Set(),
@@ -243,14 +244,30 @@
 
   async function uploadFiles(fileList) {
     if (!fileList || !fileList.length) return;
-    setUploading(true, `Uploading & analyzing ${fileList.length} file(s)...`);
-    const fd = new FormData();
-    for (const f of fileList) fd.append("files", f);
+    setUploading(true, `Analyzing ${fileList.length} file(s) locally in your browser...`);
     try {
+      if (window.AtlasClientEngine) {
+        const ds = await window.AtlasClientEngine.parseUploadedFiles(fileList);
+        onDatasetLoaded({
+          dataset_id: ds.id,
+          source_name: ds.source_name,
+          parse_ms: ds.parse_ms,
+          center: ds.center,
+          home_coords: ds.home_coords,
+          date_min: ds.date_min,
+          date_max: ds.date_max,
+          active_dates: ds.active_dates,
+          daily_stats: ds.daily_stats,
+          overview: ds.overview,
+        }, ds);
+        return;
+      }
+      const fd = new FormData();
+      for (const f of fileList) fd.append("files", f);
       const resp = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || "Upload failed");
-      onDatasetLoaded(data);
+      onDatasetLoaded(data, null);
     } catch (err) {
       console.error("Upload error:", err);
       showUploadError(err.message);
@@ -268,7 +285,7 @@
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || "Failed to load file");
-      onDatasetLoaded(data);
+      onDatasetLoaded(data, null);
     } catch (err) {
       console.error("Load local file error:", err);
       showUploadError(err.message);
@@ -276,11 +293,12 @@
     }
   }
 
-  function onDatasetLoaded(data) {
+  function onDatasetLoaded(data, clientDs = null) {
     setUploading(false);
     hideUploadModal();
 
     state.datasetId = data.dataset_id;
+    state.clientDataset = clientDs;
     state.overview = data.overview;
     state.activeDates = data.active_dates || [];
     state.activeDateSet = new Set(state.activeDates);
@@ -531,9 +549,19 @@
       params.set("modes", "__NONE__");
     }
 
-    const resp = await fetch(`/api/dataset/${state.datasetId}/map?${params.toString()}`);
-    if (!resp.ok) return;
-    const data = await resp.json();
+    let data;
+    if (state.clientDataset) {
+      data = window.AtlasClientEngine.getMapData(state.clientDataset, {
+        startDate,
+        endDate,
+        modes: params.get("modes") || "",
+        includeRaw: $("layerRaw").checked,
+      });
+    } else {
+      const resp = await fetch(`/api/dataset/${state.datasetId}/map?${params.toString()}`);
+      if (!resp.ok) return;
+      data = await resp.json();
+    }
 
     $("mapStatDist").textContent = `${fmtNum(data.stats.distance_km, 1)} km`;
     $("mapStatTrips").textContent = fmtNum(data.stats.trips_count);
@@ -703,6 +731,7 @@
       const data = await resp.json();
       const item = (data.results || [])[0];
       if (item && item.name) {
+        if (state.clientDataset) window.AtlasClientEngine.saveGeocodeResults(data.results);
         if (btnEl) btnEl.textContent = item.name;
         await reloadOverview();
         refreshMapData(false);
@@ -725,15 +754,19 @@
 
   async function saveRename(labelVal) {
     if (!state.renameTarget) return;
-    await fetch("/api/place/rename", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        lat: state.renameTarget.lat,
-        lng: state.renameTarget.lng,
-        label: labelVal,
-      }),
-    });
+    if (state.clientDataset) {
+      window.AtlasClientEngine.savePlaceLabel(state.renameTarget.lat, state.renameTarget.lng, labelVal);
+    } else {
+      await fetch("/api/place/rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lat: state.renameTarget.lat,
+          lng: state.renameTarget.lng,
+          label: labelVal,
+        }),
+      });
+    }
     $("renameModal").classList.add("hidden");
     await reloadOverview();
     loadPlacesDirectory();
@@ -762,7 +795,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ points: targets }),
       });
-      await resp.json();
+      const gdata = await resp.json();
+      if (state.clientDataset) window.AtlasClientEngine.saveGeocodeResults(gdata.results);
       await reloadOverview();
       loadPlacesDirectory();
       refreshMapData(false);
@@ -777,6 +811,12 @@
 
   async function reloadOverview() {
     if (!state.datasetId) return;
+    if (state.clientDataset) {
+      window.AtlasClientEngine.applyLocalCaches(state.clientDataset);
+      state.overview = state.clientDataset.overview;
+      renderInsights();
+      return;
+    }
     const resp = await fetch(`/api/dataset/${state.datasetId}/overview`);
     if (!resp.ok) return;
     const data = await resp.json();
@@ -1065,10 +1105,15 @@
   async function loadPlacesDirectory() {
     if (!state.datasetId) return;
     const q = $("placesSearchInput").value.trim();
-    const params = new URLSearchParams({ q, type: state.placesFilterType });
-    const resp = await fetch(`/api/dataset/${state.datasetId}/places?${params.toString()}`);
-    if (!resp.ok) return;
-    const data = await resp.json();
+    let data;
+    if (state.clientDataset) {
+      data = window.AtlasClientEngine.getPlacesSearch(state.clientDataset, q, state.placesFilterType);
+    } else {
+      const params = new URLSearchParams({ q, type: state.placesFilterType });
+      const resp = await fetch(`/api/dataset/${state.datasetId}/places?${params.toString()}`);
+      if (!resp.ok) return;
+      data = await resp.json();
+    }
 
     $("placesCountMeta").textContent = `Showing ${data.places.length} of ${data.total} places`;
     $("placesDirectoryGrid").innerHTML = data.places
@@ -1098,12 +1143,21 @@
 
   window.__openPlaceHistory = async (clusterId) => {
     if (!state.datasetId) return;
-    const resp = await fetch(`/api/dataset/${state.datasetId}/place/${clusterId}/visits`);
-    if (!resp.ok) {
-      showToast("Could not load place visit history");
-      return;
+    let data;
+    if (state.clientDataset) {
+      data = window.AtlasClientEngine.getPlaceVisits(state.clientDataset, clusterId);
+      if (!data) {
+        showToast("Could not load place visit history");
+        return;
+      }
+    } else {
+      const resp = await fetch(`/api/dataset/${state.datasetId}/place/${clusterId}/visits`);
+      if (!resp.ok) {
+        showToast("Could not load place visit history");
+        return;
+      }
+      data = await resp.json();
     }
-    const data = await resp.json();
     const p = data.place;
     $("phTitle").textContent = p.label;
     $("phSubtitle").textContent = p.resolved_address || `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
@@ -1178,9 +1232,14 @@
 
   async function loadDayStory(dateStr) {
     if (!state.datasetId || !dateStr) return;
-    const resp = await fetch(`/api/dataset/${state.datasetId}/day/${dateStr}`);
-    if (!resp.ok) return;
-    const data = await resp.json();
+    let data;
+    if (state.clientDataset) {
+      data = window.AtlasClientEngine.getDayStory(state.clientDataset, dateStr);
+    } else {
+      const resp = await fetch(`/api/dataset/${state.datasetId}/day/${dateStr}`);
+      if (!resp.ok) return;
+      data = await resp.json();
+    }
 
     const s = data.summary || {};
     $("dailySummaryCards").innerHTML = `
@@ -1343,9 +1402,14 @@
 
   async function startReplayForDate(dateStr, target = "main") {
     if (!state.datasetId || !dateStr) return;
-    const resp = await fetch(`/api/dataset/${state.datasetId}/day/${dateStr}`);
-    if (!resp.ok) return;
-    const data = await resp.json();
+    let data;
+    if (state.clientDataset) {
+      data = window.AtlasClientEngine.getDayStory(state.clientDataset, dateStr);
+    } else {
+      const resp = await fetch(`/api/dataset/${state.datasetId}/day/${dateStr}`);
+      if (!resp.ok) return;
+      data = await resp.json();
+    }
 
     const frames = buildReplayFrames(data);
     if (frames.length < 2) {
@@ -1554,6 +1618,15 @@
         if (!state.datasetId) return;
         const start = state.dateMode === "day" ? state.selectedSingleDate : ($("filterStartDate").value || "");
         const end = state.dateMode === "day" ? state.selectedSingleDate : ($("filterEndDate").value || "");
+        if (state.clientDataset) {
+          const { blob, filename } = window.AtlasClientEngine.buildExportBlob(state.clientDataset, btn.dataset.export, start, end);
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+          return;
+        }
         const url = `/api/dataset/${state.datasetId}/export?format=${btn.dataset.export}&start_date=${start}&end_date=${end}`;
         window.location.href = url;
       });
