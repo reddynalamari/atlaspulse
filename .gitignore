@@ -1,0 +1,26 @@
+# Personal location & timeline data (never commit)
+Timeline.json
+Records.json
+geocode_cache.json
+place_labels.json
+*.json
+*.geojson
+*.gpx
+*.kml
+*.zip
+*.csv
+uploads/
+
+# Python / Flask
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+venv/
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

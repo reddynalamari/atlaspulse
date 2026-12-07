@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f7" />
+  <title>AtlasPulse — Maps &amp; Timeline</title>
+
+  <!-- Apple-aligned Typography (Inter + Inter Tight) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet & Plugins (local vendor) -->
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+  <link rel="stylesheet" href="/static/vendor/MarkerCluster.css" />
+  <link rel="stylesheet" href="/static/vendor/MarkerCluster.Default.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/style.css?v=8" />
+</head>
+<body>
+  <!-- Top Frosted Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+            <line x1="9" y1="3" x2="9" y2="18"></line>
+            <line x1="15" y1="6" x2="15" y2="21"></line>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">AtlasPulse</span>
+          <span class="brand-sub" id="brandSub">Location Intelligence</span>
+        </div>
+      </div>
+
+      <div id="datasetBadge" class="dataset-pill hidden">
+        <i class="dot-live"></i>
+        <span id="badgeSourceName">Timeline.json</span>
+        <span class="sep">&middot;</span>
+        <span id="badgeDateRange" class="num"></span>
+      </div>
+    </div>
+
+    <nav id="mainNav" class="seg top-seg hidden" aria-label="Primary Views">
+      <button type="button" class="seg-btn on" data-view="map">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+        <span>Map</span>
+      </button>
+      <button type="button" class="seg-btn" data-view="insights">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+        <span>Insights</span>
+      </button>
+      <button type="button" class="seg-btn" data-view="places">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"></path><circle cx="12" cy="11" r="2.2"></circle></svg>
+        <span>Places</span>
+      </button>
+      <button type="button" class="seg-btn" data-view="daily">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+        <span>Day Story</span>
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="export-wrap hidden" id="exportWrap">
+        <button type="button" id="exportMenuBtn" class="ibtn" title="Export filtered data" aria-label="Export">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        </button>
+        <div id="exportDropdown" class="dropdown hidden">
+          <button type="button" data-export="geojson">Export GeoJSON</button>
+          <button type="button" data-export="csv">Export CSV</button>
+        </div>
+      </div>
+
+      <button type="button" id="themeToggleBtn" class="ibtn" title="Switch Light / Dark theme" aria-label="Toggle theme">
+        <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+
+      <button type="button" id="openUploadBtn" class="btn sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span>Upload</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Upload / Dataset Picker Sheet -->
+  <section id="uploadOverlay" class="upload-overlay">
+    <div class="upload-card">
+      <button type="button" id="closeUploadBtn" class="sheet-x hidden" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+
+      <div class="upload-hero">
+        <span class="eyebrow">Universal Maps Explorer</span>
+        <h1>Your Location History, Refined</h1>
+        <p>
+          Drop any Google Maps <code>Timeline.json</code>, Takeout <code>Records.json</code>,
+          Semantic History <code>.zip</code>, <code>GeoJSON</code>, or <code>.gpx</code> file.
+          Everything runs locally with accurate street paths, place clustering, and day-by-day replay.
+        </p>
+      </div>
+
+      <div id="dropZone" class="drop-zone">
+        <input type="file" id="fileInput" multiple accept=".json,.geojson,.gpx,.zip" hidden />
+        <div class="drop-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <h3>Drop location files here</h3>
+        <p class="muted">or <button type="button" id="browseBtn" class="link-btn">choose from your computer</button> (up to 512 MB)</p>
+        <div class="format-chips">
+          <span>Timeline.json</span>
+          <span>Takeout .zip</span>
+          <span>Records.json</span>
+          <span>Semantic History</span>
+          <span>GeoJSON</span>
+          <span>GPX</span>
+        </div>
+      </div>
+
+      {% if local_files %}
+      <div class="local-files-box">
+        <div class="local-files-header">
+          <span>Workspace Data</span>
+          <span class="muted">Instant load</span>
+        </div>
+        <div class="local-files-list">
+          {% for lf in local_files %}
+          <button type="button" class="local-file-btn" data-filename="{{ lf.name }}">
+            <span class="lf-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              <span class="lf-name">{{ lf.name }}</span>
+            </span>
+            <span class="lf-size num">{{ lf.size_mb }} MB</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div id="uploadStatus" class="upload-status hidden">
+        <div class="spinner"></div>
+        <span id="uploadStatusText">Analyzing segments, routes, and places...</span>
+      </div>
+      <div id="uploadError" class="upload-error hidden"></div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main id="appMain" class="app-main hidden">
+    <!-- VIEW 1: LIVE MAP -->
+    <section id="view-map" class="view active">
+      <div class="map-shell">
+        <div id="mainMap" class="leaflet-host"></div>
+
+        <!-- Floating Top-Right Basemap Switcher -->
+        <div class="floating-map-type" id="mainMapTypeBar">
+          <button type="button" class="basemap-btn active" data-layer="streets">Streets</button>
+          <button type="button" class="basemap-btn" data-layer="minimal">Minimal</button>
+          <button type="button" class="basemap-btn" data-layer="osm">OSM</button>
+          <button type="button" class="basemap-btn" data-layer="dark">Dark</button>
+          <button type="button" class="basemap-btn" data-layer="satellite">Satellite</button>
+          <button type="button" class="basemap-btn" data-layer="terrain">Terrain</button>
+        </div>
+
+        <!-- Floating Left Controls Sheet -->
+        <aside class="map-panel" id="mapPanel">
+          <div class="panel-header">
+            <h3>Explore</h3>
+            <div class="panel-header-actions">
+              <button type="button" id="fitBoundsBtn" class="pill-btn" title="Fit visible routes">Fit All</button>
+              <button type="button" id="collapsePanelBtn" class="ibtn sm" title="Hide panel" aria-label="Collapse">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtered Stats -->
+          <div class="mini-stats-grid">
+            <div class="mini-stat">
+              <span class="mini-lbl">Distance</span>
+              <span class="mini-val num" id="mapStatDist">—</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-lbl">Trips</span>
+              <span class="mini-val num" id="mapStatTrips">—</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-lbl">Places</span>
+              <span class="mini-val num" id="mapStatPlaces">—</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-lbl">Travel Time</span>
+              <span class="mini-val num" id="mapStatHours">—</span>
+            </div>
+          </div>
+
+          <!-- Date Mode Segmented Control -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">Date Selection</span>
+              <div class="seg mini-seg" id="dateModeSeg">
+                <button type="button" class="on" data-dmode="range">Range</button>
+                <button type="button" data-dmode="day">Single Day</button>
+              </div>
+            </div>
+
+            <!-- Range Mode -->
+            <div id="dateRangeBox">
+              <div class="preset-row">
+                <button type="button" class="preset-btn active" data-days="all">All</button>
+                <button type="button" class="preset-btn" data-days="7">7d</button>
+                <button type="button" class="preset-btn" data-days="30">30d</button>
+                <button type="button" class="preset-btn" data-days="90">90d</button>
+                <button type="button" class="preset-btn" data-days="365">1y</button>
+              </div>
+              <div class="date-inputs">
+                <input type="date" id="filterStartDate" aria-label="Start date" />
+                <span class="muted">to</span>
+                <input type="date" id="filterEndDate" aria-label="End date" />
+              </div>
+            </div>
+
+            <!-- Single Day Mode with Interactive Calendar -->
+            <div id="singleDayBox" class="hidden">
+              <div class="day-stepper">
+                <button type="button" id="mapPrevDayBtn" class="ibtn sm" title="Previous active day">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+                </button>
+                <input type="date" id="mapSingleDateInput" aria-label="Selected day" />
+                <button type="button" id="mapNextDayBtn" class="ibtn sm" title="Next active day">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                </button>
+              </div>
+              <div id="mapCalendarBox" class="mini-cal-wrap"></div>
+              <button type="button" id="mapReplayDayBtn" class="btn sm full-width" style="margin-top:8px">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <span>Replay Selected Day</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Overlay Layers -->
+          <div class="control-group">
+            <span class="control-label">Layers</span>
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <span>Travel Routes</span>
+                <input type="checkbox" id="layerRoutes" class="apple-switch" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Visited Places</span>
+                <input type="checkbox" id="layerPlaces" class="apple-switch" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Density Heatmap</span>
+                <input type="checkbox" id="layerHeatmap" class="apple-switch" />
+              </label>
+              <label class="toggle-row">
+                <span>Parking Locations</span>
+                <input type="checkbox" id="layerParking" class="apple-switch" />
+              </label>
+              <label class="toggle-row">
+                <span>Raw GPS &amp; Wi-Fi</span>
+                <input type="checkbox" id="layerRaw" class="apple-switch" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Transport Modes -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">Transport Modes</span>
+              <button type="button" id="toggleAllModesBtn" class="link-btn xs">Toggle All</button>
+            </div>
+            <div id="modeFilterPills" class="mode-pills"></div>
+          </div>
+        </aside>
+
+        <button type="button" id="openPanelBtn" class="panel-open-btn hidden" title="Show Map Controls">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>
+          <span>Filters</span>
+        </button>
+
+        <!-- Enhanced Walkthrough Replay Bar with Camera & Trail Preferences -->
+        <div id="replayBar" class="replay-bar hidden">
+          <div class="replay-top">
+            <div class="replay-date-group">
+              <button type="button" id="replayPrevDay" class="ibtn sm" title="Previous Active Day">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+              </button>
+              <span id="replayDateLabel" class="replay-date-text num">—</span>
+              <button type="button" id="replayNextDay" class="ibtn sm" title="Next Active Day">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+            </div>
+            <div class="replay-live-pill">
+              <span id="replayTime" class="num">--:--</span>
+              <span class="sep">&middot;</span>
+              <span id="replayDistProgress" class="num">0.0 km</span>
+              <span class="sep">&middot;</span>
+              <span id="replayActivityLabel">Moving</span>
+            </div>
+            <div class="replay-top-actions">
+              <button type="button" id="replayPrefsToggle" class="ibtn sm" title="Walkthrough Preferences" aria-label="Walkthrough Preferences">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+              </button>
+              <button type="button" id="replayClose" class="ibtn sm" title="Close Replay">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div id="replayPrefsDrawer" class="replay-prefs hidden">
+            <div class="pref-row">
+              <span class="pref-lbl">Camera</span>
+              <div class="seg mini-seg" data-pref-cam>
+                <button type="button" class="on" data-cam="follow">Walk With Me</button>
+                <button type="button" data-cam="street">Street 17x</button>
+                <button type="button" data-cam="overview">Overview</button>
+              </div>
+            </div>
+            <div class="pref-row">
+              <span class="pref-lbl">Trail</span>
+              <div class="seg mini-seg" data-pref-trail>
+                <button type="button" class="on" data-trail="progressive">Draw Live</button>
+                <button type="button" data-trail="full">Full Path</button>
+              </div>
+            </div>
+          </div>
+          <div class="replay-controls">
+            <button type="button" id="replayPlayPause" class="btn sm">
+              <svg id="replayPlayIcon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="hidden"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <svg id="replayPauseIcon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+              <span id="replayBtnText">Pause</span>
+            </button>
+            <input type="range" id="replayScrubber" min="0" max="100" value="0" />
+            <select id="replaySpeed" aria-label="Playback speed">
+              <option value="1">1x</option>
+              <option value="4" selected>4x</option>
+              <option value="12">12x</option>
+              <option value="30">30x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: INSIGHTS -->
+    <section id="view-insights" class="view scroll-view">
+      <div class="page-wrap">
+        <!-- Hero Summary Card (Apple Health / Money View style) -->
+        <div class="hero-card">
+          <div class="hero-head">
+            <div>
+              <span class="eyebrow" id="insightsFormatBadge">Location Overview</span>
+              <h2 class="hero-title-main" id="insightsTitle">Your Movement Summary</h2>
+              <p class="muted" id="insightsSubtitle"></p>
+            </div>
+            <button type="button" id="resolvePlacesBtn" class="btn sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"></path><circle cx="12" cy="11" r="2.2"></circle></svg>
+              <span>Resolve Top Place Names</span>
+            </button>
+          </div>
+
+          <div class="hero-big-row">
+            <div>
+              <span class="hero-kicker">Total Distance Traveled</span>
+              <div class="hero-num num" id="heroTotalDist">—</div>
+            </div>
+            <div class="hero-sub-pills" id="heroSubPills"></div>
+          </div>
+
+          <div class="hstats" id="heroStatsRow"></div>
+        </div>
+
+        <!-- Secondary KPIs -->
+        <div class="kpis" id="kpiGrid"></div>
+
+        <!-- Interactive Activity Calendar (Apple Calendar Grid) -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Activity Calendar</h3>
+              <small class="muted">Tap any day to open its full Day Story and route</small>
+            </div>
+            <div class="cal-nav">
+              <button type="button" id="insCalPrev" class="ibtn sm" aria-label="Previous month">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+              </button>
+              <span id="insCalMonthLabel" class="cal-month-title num">—</span>
+              <button type="button" id="insCalNext" class="ibtn sm" aria-label="Next month">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div id="insightsCalendar"></div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Transport Modes</h3>
+                <small class="muted">Distance, hours &amp; average speed</small>
+              </div>
+            </div>
+            <div class="mode-chart-wrap">
+              <div class="canvas-box small-donut">
+                <canvas id="modeDonutChart"></canvas>
+              </div>
+              <div id="modeBreakdownTable" class="rank"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Travel Trend</h3>
+                <small class="muted">Distance &amp; trip frequency</small>
+              </div>
+              <div class="seg mini-seg" id="trendGrainSeg">
+                <button type="button" class="on" data-grain="monthly">Monthly</button>
+                <button type="button" data-grain="yearly">Yearly</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="monthlyChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rhythm & Frequent Routes -->
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Weekly &amp; Hourly Rhythm</h3>
+                <small class="muted">Trip density across day and hour</small>
+              </div>
+            </div>
+            <div id="rhythmMatrix" class="rhythm-matrix"></div>
+            <div class="weekday-split" id="weekdaySplit"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Frequent Routes</h3>
+                <small class="muted">Most repeated place-to-place journeys</small>
+              </div>
+            </div>
+            <div id="topRoutesList" class="rank"></div>
+          </div>
+        </div>
+
+        <!-- Records & Top Places -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Milestones &amp; Records</h3>
+              <small class="muted">Standout moments from your history</small>
+            </div>
+          </div>
+          <div id="recordsGrid" class="records-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Top Visited Places</h3>
+              <small class="muted">Clustered accurately within ~100 m</small>
+            </div>
+            <span id="geocodeStatusText" class="muted num"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="places-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Place</th>
+                  <th>Category</th>
+                  <th class="r">Visits</th>
+                  <th class="r">Total Time</th>
+                  <th class="r">From Home</th>
+                  <th class="r">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="topPlacesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PLACES DIRECTORY & SEARCH -->
+    <section id="view-places" class="view scroll-view">
+      <div class="page-wrap">
+        <div class="card">
+          <div class="places-toolbar">
+            <div class="search-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <input type="text" id="placesSearchInput" placeholder="Search places, street names, or categories..." />
+            </div>
+            <div class="seg mini-seg" id="placesTypeSeg">
+              <button type="button" class="on" data-ptype="ALL">All</button>
+              <button type="button" data-ptype="HOME">Home</button>
+              <button type="button" data-ptype="WORK">Work</button>
+              <button type="button" data-ptype="UNKNOWN">Other</button>
+            </div>
+          </div>
+          <div id="placesCountMeta" class="muted" style="margin: 10px 0 12px; font-size: 13px;"></div>
+          <div id="placesDirectoryGrid" class="places-dir-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: DAY-BY-DAY STORY -->
+    <section id="view-daily" class="view">
+      <div class="daily-layout">
+        <aside class="daily-sidebar">
+          <div class="daily-header-bar">
+            <div class="daily-picker">
+              <button type="button" id="prevDayBtn" class="ibtn sm" title="Previous Active Day">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+              </button>
+              <input type="date" id="dailyDateInput" aria-label="Choose date" />
+              <button type="button" id="nextDayBtn" class="ibtn sm" title="Next Active Day">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+              </button>
+              <button type="button" id="toggleDailyCalBtn" class="ibtn sm" title="Toggle calendar picker">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+              </button>
+            </div>
+            <div id="dailyCalendarDrawer" class="daily-cal-drawer hidden"></div>
+          </div>
+
+          <div class="daily-summary-cards" id="dailySummaryCards"></div>
+
+          <div class="daily-actions">
+            <button type="button" id="replayDayOnMapBtn" class="btn sm">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <span>Replay Day</span>
+            </button>
+            <button type="button" id="openDayInMainMapBtn" class="btn sm ghost">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon></svg>
+              <span>Full Map</span>
+            </button>
+          </div>
+
+          <div class="daily-timeline" id="dailyTimelineList"></div>
+        </aside>
+
+        <div class="daily-map-wrap">
+          <div id="dailyMap" class="leaflet-host"></div>
+
+          <!-- Map Type Selector right inside Day Story! -->
+          <div class="floating-map-type" id="dailyMapTypeBar">
+            <button type="button" class="basemap-btn active" data-layer="streets">Streets</button>
+            <button type="button" class="basemap-btn" data-layer="minimal">Minimal</button>
+            <button type="button" class="basemap-btn" data-layer="osm">OSM</button>
+            <button type="button" class="basemap-btn" data-layer="dark">Dark</button>
+            <button type="button" class="basemap-btn" data-layer="satellite">Satellite</button>
+            <button type="button" class="basemap-btn" data-layer="terrain">Terrain</button>
+          </div>
+
+          <!-- Inline Day Story Walkthrough Replay Bar -->
+          <div id="dailyReplayBar" class="replay-bar hidden">
+            <div class="replay-top">
+              <div class="replay-date-group">
+                <button type="button" id="dailyReplayPrevDay" class="ibtn sm" title="Previous Active Day">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+                </button>
+                <span id="dailyReplayDateLabel" class="replay-date-text num">—</span>
+                <button type="button" id="dailyReplayNextDay" class="ibtn sm" title="Next Active Day">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                </button>
+              </div>
+              <div class="replay-live-pill">
+                <span id="dailyReplayTime" class="num">--:--</span>
+                <span class="sep">&middot;</span>
+                <span id="dailyReplayDist" class="num">0.0 km</span>
+                <span class="sep">&middot;</span>
+                <span id="dailyReplayActivityLabel">Moving</span>
+              </div>
+              <div class="replay-top-actions">
+                <button type="button" id="dailyReplayPrefsToggle" class="ibtn sm" title="Walkthrough Preferences" aria-label="Walkthrough Preferences">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+                </button>
+                <button type="button" id="dailyReplayClose" class="ibtn sm" title="Stop Replay">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div id="dailyReplayPrefsDrawer" class="replay-prefs hidden">
+              <div class="pref-row">
+                <span class="pref-lbl">Camera</span>
+                <div class="seg mini-seg" data-pref-cam>
+                  <button type="button" class="on" data-cam="follow">Walk With Me</button>
+                  <button type="button" data-cam="street">Street 17x</button>
+                  <button type="button" data-cam="overview">Overview</button>
+                </div>
+              </div>
+              <div class="pref-row">
+                <span class="pref-lbl">Trail</span>
+                <div class="seg mini-seg" data-pref-trail>
+                  <button type="button" class="on" data-trail="progressive">Draw Live</button>
+                  <button type="button" data-trail="full">Full Path</button>
+                </div>
+              </div>
+            </div>
+            <div class="replay-controls">
+              <button type="button" id="dailyReplayPlayPause" class="btn sm">Pause</button>
+              <input type="range" id="dailyReplayScrubber" min="0" max="100" value="0" />
+              <select id="dailyReplaySpeed" aria-label="Playback speed">
+                <option value="1">1x</option>
+                <option value="4" selected>4x</option>
+                <option value="12">12x</option>
+                <option value="30">30x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav id="mobileNav" class="mobile-nav hidden" aria-label="Mobile Navigation">
+    <button type="button" class="mnav-btn on" data-view="map">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+      <span>Map</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="insights">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+      <span>Insights</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="places">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"></path><circle cx="12" cy="11" r="2.2"></circle></svg>
+      <span>Places</span>
+    </button>
+    <button type="button" class="mnav-btn" data-view="daily">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+      <span>Day Story</span>
+    </button>
+  </nav>
+
+  <!-- Place Visit Dates History Sheet -->
+  <div id="placeHistoryModal" class="modal-backdrop hidden">
+    <div class="modal-sheet history-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 id="phTitle">Place History</h3>
+          <p class="muted" id="phSubtitle" style="font-size:12.5px;margin-top:2px"></p>
+        </div>
+        <button type="button" id="phCloseBtn" class="sheet-x" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div id="phStatsRow" class="ph-stats"></div>
+      <div id="phActionsRow" class="ph-actions"></div>
+      <div class="ph-list-head">All Visit Dates <span class="muted">(tap a date to view Day Story)</span></div>
+      <div id="phVisitsList" class="ph-visits-list"></div>
+    </div>
+  </div>
+
+  <!-- Rename Place Modal Sheet -->
+  <div id="renameModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Label Place</h3>
+        <button type="button" id="renameCancelBtn" class="sheet-x" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <p class="muted" id="renameCoordsText" style="margin-bottom:12px;font-size:13px"></p>
+      <input type="text" id="renameInput" class="apple-input" placeholder="e.g. Gym, Mom's House, Favorite Cafe" maxlength="80" />
+      <div class="modal-actions">
+        <button type="button" id="renameClearBtn" class="btn sm ghost">Reset</button>
+        <button type="button" id="renameSaveBtn" class="btn sm">Save Label</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Libraries (local vendor) -->
+  <script src="/static/vendor/leaflet.js"></script>
+  <script src="/static/vendor/leaflet.markercluster.js"></script>
+  <script src="/static/vendor/leaflet-heat.js"></script>
+  <script src="/static/vendor/chart.umd.min.js"></script>
+
+  <!-- App JS -->
+  <script src="/static/js/app.js?v=6"></script>
+</body>
+</html>
