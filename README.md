@@ -59,8 +59,8 @@ It is built with **Python Flask**, **Leaflet**, **JSZip**, and **Chart.js**, wit
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/reddynalamari/AtlasPulse.git
-cd AtlasPulse
+git clone https://github.com/reddynalamari/atlaspulse.git
+cd atlaspulse
 ```
 
 2. Install dependencies:
