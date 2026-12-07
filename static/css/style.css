@@ -1212,7 +1212,8 @@ input[type="date"]:focus, .apple-input:focus {
   width: 100%;
 }
 
-#insightsCalendar .cal button {
+#insightsCalendar .cal button,
+#insightsCalendar .cal div.e {
   aspect-ratio: auto;
   height: 58px;
   padding: 6px;
@@ -1911,7 +1912,8 @@ input[type="date"]:focus, .apple-input:focus {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  #insightsCalendar .cal button {
+  #insightsCalendar .cal button,
+  #insightsCalendar .cal div.e {
     height: 46px;
     padding: 3px;
     font-size: 12px;
